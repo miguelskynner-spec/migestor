@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIGESTOR - Gestão Comercial</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#192b42;font-family:Arial,sans-serif}
+header{background:#14243a;color:white;padding:22px 16px}
+.logo{font-size:28px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#e5ad42}
+header p{margin:5px 0 0;font-size:13px}
+main{padding:15px;max-width:850px;margin:auto}
+.card{background:white;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0000000c}
+h2{font-size:18px;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#e8eef7;padding:14px;border-radius:10px}
+.stat small{display:block;color:#596b80}
+.stat strong{font-size:23px}
+input,select{width:100%;padding:12px;margin:5px 0 12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px;background:white}
+label{font-size:13px;font-weight:bold}
+button{border:0;border-radius:8px;padding:12px;background:#2457a6;color:white;font-weight:bold;font-size:14px;cursor:pointer}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+nav button{flex:1;min-width:75px;padding:11px 5px}
+nav button.active{background:#14243a}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e5eaf0}
+th{color:#64748b}
+.table{overflow-x:auto}
+.low{color:#b45a00;font-weight:bold}
+.ok{color:#16845b;font-weight:bold}
+.msg{font-size:12px;color:#66768a}
+footer{text-align:center;color:#687789;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">MI<span>GESTOR</span></div>
+<p>O controlo do teu negócio começa aqui.</p>
+</header>
+<main>
+<div class="card">
+<label>ESTABELECIMENTO</label>
+<input id="loja" value="Minha Cantina">
+<label>PERFIL DE ACESSO</label>
+<select id="perfil">
+<option>Proprietário</option>
+<option>Gerente</option>
+<option>Funcionário</option>
+</select>
+</div>
+
+<div class="stats">
+<div class="stat"><small>Produtos</small><strong id="total">0</strong></div>
+<div class="stat"><small>Unidades em stock</small><strong id="unidades">0</strong></div>
+<div class="stat"><small>Valor do stock</small><strong id="valor">0 Kz</strong></div>
+<div class="stat"><small>Stock baixo</small><strong id="baixo">0</strong></div>
+</div>
+
+<nav>
+<button class="active" onclick="aba('stock',this)">Stock</button>
+<button onclick="aba('produtos',this)">Produtos</button>
+<button onclick="aba('movimento',this)">Movimentos</button>
+<button onclick="aba('historico',this)">Histórico</button>
+</nav>
+
+<section id="stock" class="card">
+<h2>Stock disponível</h2>
+<div class="table">
+<table><thead><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th><th>Estado</th></tr></thead>
+<tbody id="lista"></tbody></table>
+</div>
+</section>
+
+<section id="produtos" class="card hidden">
+<h2>Registar produto</h2>
+<form id="formProduto">
+<label>Nome do produto</label>
+<input id="nome" required placeholder="Ex.: Arroz 1 kg">
+<label>Preço de custo (Kz)</label>
+<input id="custo" type="number" min="0" required>
+<label>Preço de venda (Kz)</label>
+<input id="preco" type="number" min="0" required>
+<label>Quantidade inicial</label>
+<input id="quantidade" type="number" min="0" required>
+<label>Stock mínimo</label>
+<input id="minimo" type="number" min="0" value="5" required>
+<button type="submit">Guardar produto</button>
+</form>
+<p class="msg">O funcionário não pode criar produtos.</p>
+</section>
+
+<section id="movimento" class="card hidden">
+<h2>Entrada ou saída</h2>
+<label>Tipo de movimento</label>
+<select id="tipo"><option value="Entrada">Entrada de mercadoria</option><option value="Saída">Saída / venda</option></select>
+<label>Produto</label>
+<select id="produto"></select>
+<label>Quantidade</label>
+<input id="qtd" type="number" min="1" value="1">
+<label>Observação</label>
+<input id="obs" placeholder="Opcional">
+<button onclick="movimentar()">Registar movimento</button>
+</section>
+
+<section id="historico" class="card hidden">
+<h2>Histórico de movimentos</h2>
+<div class="table">
+<table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Qtd.</th></tr></thead>
+<tbody id="movimentos"></tbody></table>
+</div>
+</section>
+<p class="msg">Versão experimental MIGESTOR. Utilize dados fictícios durante os testes.</p>
+</main>
+<footer>MIGESTOR © 2026 · Gestão simples para o teu negócio</footer>
+
+<script>
+const chave="migestor_v1";
+let dados=JSON.parse(localStorage.getItem(chave)||'{"produtos":[],"movimentos":[]}');
+const el=id=>document.getElementById(id);
+function guardar(){localStorage.setItem(chave,JSON.stringify(dados));atualizar()}
+function moeda(n){return Number(n).toLocaleString("pt-PT")+" Kz"}
+function atualizar(){
+el("total").textContent=dados.produtos.length;
+el("unidades").textContent=dados.produtos.reduce((s,p)=>s+p.q,0);
+el("valor").textContent=moeda(dados.produtos.reduce((s,p)=>s+p.q*p.c,0));
+el("baixo").textContent=dados.produtos.filter(p=>p.q<=p.m).length;
+el("lista").innerHTML=dados.produtos.map(p=>`<tr><td>${p.n}</td><td>${p.q}</td><td>${p.m}</td><td class="${p.q<=p.m?'low':'ok'}">${p.q<=p.m?'Stock baixo':'Suficiente'}</td></tr>`).join("")||'<tr><td colspan="4">Sem produtos registados.</td></tr>';
+el("produto").innerHTML=dados.produtos.map((p,i)=>`<option value="${i}">${p.n} (stock: ${p.q})</option>`).join("");
+el("movimentos").innerHTML=dados.movimentos.slice().reverse().map(m=>`<tr><td>${m.d}</td><td>${m.t}</td><td>${m.n}</td><td>${m.q}</td></tr>`).join("")||'<tr><td colspan="4">Sem movimentos.</td></tr>';
+}
+function aba(id,b){
+["stock","produtos","movimento","historico"].forEach(x=>el(x).classList.toggle("hidden",x!==id));
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+}
+el("formProduto").onsubmit=e=>{
+e.preventDefault();
+if(el("perfil").value==="Funcionário"){alert("Sem autorização para criar produtos.");return}
+dados.produtos.push({n:el("nome").value,c:+el("custo").value,v:+el("preco").value,q:+el("quantidade").value,m:+el("minimo").value});
+e.target.reset();el("minimo").value=5;guardar();alert("Produto registado!");
+};
+function movimentar(){
+let i=+el("produto").value,p=dados.produtos[i],q=+el("qtd").value,t=el("tipo").value;
+if(!p){alert("Registe primeiro um produto.");return}
+if(q<1){alert("Quantidade inválida.");return}
+if(t==="Saída"&&q>p.q){alert("Stock insuficiente!");return}
+p.q+=t==="Entrada"?q:-q;
+dados.movimentos.push({d:new Date().toLocaleString("pt-PT"),t,n:p.n,q});
+el("qtd").value=1;el("obs").value="";guardar();alert("Movimento registado!");
+}
+el("perfil").onchange=()=>{};
+atualizar();
+</script>
+</body>
+  </html>
+  
