@@ -1,430 +1,245 @@
-<script>
-const SUPABASE_URL = "https://crljbdodonnsgwkfuvug.supabase.co";
-const SUPABASE_KEY = "sb_publishable_r4g5_F2ZseBCvWJjiu969Q_AndG4tDd";
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12345a">
+  <title>MIGESTOR — O controlo do teu negócio começa aqui.</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--blue:#12345a;--blue2:#1d568c;--bg:#f3f6fa;--text:#17283d;--muted:#64748b;--line:#dce4ee;--white:#fff;--green:#137547;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+    header{background:var(--blue);color:#fff;padding:18px 16px}header .wrap{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .brand{font-size:23px;font-weight:800;letter-spacing:1px}.slogan{font-size:12px;color:#d7e5f5;margin-top:4px}
+    main{max-width:1050px;margin:24px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px #18395b0a}
+    h1,h2,h3{margin:0 0 14px}h1{font-size:22px}h2{font-size:18px}p{line-height:1.5}.muted{color:var(--muted);font-size:13px}
+    label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:#fff;color:var(--text)}
+    button{border:0;border-radius:9px;background:var(--blue2);color:#fff;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#e8eef5;color:var(--blue)}.danger{background:#fff0ef;color:var(--red)}.small{padding:8px 11px;font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
+    .notice{padding:11px 13px;border-radius:9px;background:#eef4fb;color:#23496e;font-size:13px;margin:12px 0}.notice.error{background:#fff0ef;color:var(--red)}.notice.success{background:#eaf7ef;color:var(--green)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{background:#e8eef5;color:var(--blue)}.tab.active{background:var(--blue);color:#fff}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:12px}
+    .stat{background:#f4f7fb;padding:13px;border-radius:10px}.stat strong{display:block;font-size:22px;margin-top:5px}
+    footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+    @media(max-width:620px){main{margin:16px auto}.panel{padding:16px}.grid{grid-template-columns:1fr}.brand{font-size:20px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap"><div><div class="brand">MIGESTOR</div><div class="slogan">O controlo do teu negócio começa aqui.</div></div><button id="logoutBtn" class="secondary hidden" type="button">Terminar sessão</button></div></header>
+<main>
+  <section id="authView" class="panel">
+    <h1>Bem-vindo ao MIGESTOR</h1>
+    <p class="muted">Inicia sessão ou cria a tua conta para gerir o teu negócio.</p>
+    <div class="tabs"><button id="showLogin" class="tab active" type="button">Iniciar sessão</button><button id="showSignup" class="tab" type="button">Criar conta</button></div>
+    <form id="authForm">
+      <div id="nameField" class="hidden"><label for="fullName">Nome</label><input id="fullName" type="text" autocomplete="name" placeholder="O teu nome"></div>
+      <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required placeholder="exemplo@email.com">
+      <label for="password">Palavra-passe</label><input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo de 6 caracteres">
+      <div class="actions"><button id="authSubmit" type="submit">Entrar</button></div>
+    </form>
+    <div id="authMessage" class="notice hidden" role="status"></div>
+  </section>
 
-const sb = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+  <section id="setupView" class="panel hidden">
+    <h1>Configurar o teu negócio</h1>
+    <p class="muted">A tua conta ainda não está associada a um negócio. Regista o nome para começar.</p>
+    <form id="businessForm"><label for="businessName">Nome do negócio</label><input id="businessName" required maxlength="100" placeholder="Ex.: Cantina Miguel"><div class="actions"><button type="submit">Criar negócio</button></div></form>
+    <div id="setupMessage" class="notice hidden" role="status"></div>
+  </section>
 
-let utilizador = null;
-let estabelecimento = null;
-let businessId = null;
-let perfil = null;
-let produtos = [];
-
-function mensagem(texto, tipo = "notice") {
-  const el = document.getElementById("authMessage");
-  el.textContent = texto;
-  el.className = "notice " + tipo;
-}
-
-async function criarConta() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if (!email || password.length < 6) {
-    mensagem("Introduz um email válido e uma palavra-passe com pelo menos 6 caracteres.", "error");
-    return;
-  }
-
-  const { data, error } = await sb.auth.signUp({
-    email,
-    password
-  });
-
-  if (error) {
-    mensagem(error.message, "error");
-    return;
-  }
-
-  if (!data.session) {
-    mensagem("Conta criada. Verifica o teu email para confirmar o registo e depois inicia sessão.", "success");
-    return;
-  }
-
-  utilizador = data.user;
-  await carregarSessao();
-}
-
-async function entrar() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if (!email || !password) {
-    mensagem("Preenche o email e a palavra-passe.", "error");
-    return;
-  }
-
-  const { data, error } = await sb.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    mensagem(error.message, "error");
-    return;
-  }
-
-  utilizador = data.user;
-  await carregarSessao();
-}
-
-async function carregarSessao() {
-  const { data: authData, error: authError } =
-    await sb.auth.getUser();
-
-  if (authError || !authData.user) {
-    mostrarAutenticacao();
-    return;
-  }
-
-  utilizador = authData.user;
-
-  const { data: membros, error } = await sb
-    .from("business_members")
-    .select("business_id, role")
-    .eq("user_id", utilizador.id);
-
-  if (error) {
-    mensagem("Não foi possível carregar o teu perfil: " + error.message, "error");
-    return;
-  }
-
-  if (!membros || membros.length === 0) {
-    document.getElementById("authArea").classList.add("hidden");
-    document.getElementById("appArea").classList.add("hidden");
-    document.getElementById("businessArea").classList.remove("hidden");
-    return;
-  }
-
-  if (membros.length > 1) {
-    mensagem("Esta conta está associada a mais de um estabelecimento. A selecção de estabelecimento será configurada numa próxima versão.", "error");
-    return;
-  }
-
-  businessId = membros[0].business_id;
-  perfil = membros[0].role;
-
-  const { data: negocio, error: businessError } = await sb
-    .from("businesses")
-    .select("id, name")
-    .eq("id", businessId)
-    .single();
-
-  if (businessError) {
-    mensagem("Não foi possível carregar o estabelecimento: " + businessError.message, "error");
-    return;
-  }
-
-  estabelecimento = negocio;
-  abrirAplicacao();
-}
-
-async function criarEstabelecimento() {
-  const nome = document.getElementById("businessName").value.trim();
-
-  if (!nome) {
-    alert("Introduz o nome do estabelecimento.");
-    return;
-  }
-
-  const { data: negocio, error: businessError } = await sb
-    .from("businesses")
-    .insert({
-      name: nome,
-      created_by: utilizador.id
-    })
-    .select("id, name")
-    .single();
-
-  if (businessError) {
-    alert("Erro ao criar estabelecimento: " + businessError.message);
-    return;
-  }
-
-  const { error: memberError } = await sb
-    .from("business_members")
-    .insert({
-      business_id: negocio.id,
-      user_id: utilizador.id,
-      role: "owner"
-    });
-
-  if (memberError) {
-    alert("O estabelecimento foi criado, mas não foi possível registar o proprietário: " + memberError.message + ". Contacta o suporte antes de repetir.");
-    return;
-  }
-
-  businessId = negocio.id;
-  estabelecimento = negocio;
-  perfil = "owner";
-
-  abrirAplicacao();
-}
-
-function abrirAplicacao() {
-  document.getElementById("authArea").classList.add("hidden");
-  document.getElementById("businessArea").classList.add("hidden");
-  document.getElementById("appArea").classList.remove("hidden");
-
-  document.getElementById("businessTitle").textContent = estabelecimento.name;
-  document.getElementById("userInfo").textContent =
-    utilizador.email + " · " + perfil;
-
-  carregarProdutos();
-}
-
-function mostrarAutenticacao() {
-  document.getElementById("authArea").classList.remove("hidden");
-  document.getElementById("businessArea").classList.add("hidden");
-  document.getElementById("appArea").classList.add("hidden");
-}
-
-async function sair() {
-  const { error } = await sb.auth.signOut();
-
-  if (error) {
-    alert("Não foi possível terminar a sessão: " + error.message);
-    return;
-  }
-
-  utilizador = null;
-  estabelecimento = null;
-  businessId = null;
-  perfil = null;
-  produtos = [];
-
-  mostrarAutenticacao();
-}
-
-sb.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") {
-    mostrarAutenticacao();
-  }
-});
-
-window.addEventListener("DOMContentLoaded", async () => {
-  const { data } = await sb.auth.getSession();
-
-  if (data.session) {
-    await carregarSessao();
-  }
-});
-</script>
-
-<script>
-function podeGerirProdutos() {
-  return ["owner", "manager"].includes(perfil);
-}
-
-function escapar(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[c]);
-}
-
-function dinheiro(valor) {
-  return Number(valor || 0).toLocaleString("pt-PT") + " Kz";
-}
-
-function mostrarAba(nome, botao) {
-  ["stock", "products", "movement", "history"].forEach(aba => {
-    document.getElementById(aba + "Tab").classList.add("hidden");
-  });
-
-  document.getElementById(nome + "Tab").classList.remove("hidden");
-
-  document.querySelectorAll(".tabs button").forEach(b => {
-    b.classList.remove("active");
-  });
-
-  if (botao) botao.classList.add("active");
-}
-
-async function carregarProdutos() {
-  const { data, error } = await sb
-    .from("products")
-    .select("id, business_id, name, cost_price, sale_price, quantity, min_quantity, created_at")
-    .eq("business_id", businessId)
-    .order("name");
-
-  if (error) {
-    alert("Erro ao carregar produtos: " + error.message);
-    return;
-  }
-
-  produtos = data || [];
-  atualizarResumo();
-  renderStock();
-  renderProducts();
-  preencherProdutosMovimento();
-  carregarHistorico();
-}
-
-function atualizarResumo() {
-  document.getElementById("totalProducts").textContent = produtos.length;
-
-  document.getElementById("totalUnits").textContent =
-    produtos.reduce((s, p) => s + Number(p.quantity || 0), 0);
-
-  document.getElementById("lowStock").textContent =
-    produtos.filter(p => Number(p.quantity) <= Number(p.min_quantity)).length;
-}
-
-function renderStock() {
-  const pesquisa = document.getElementById("stockSearch").value.toLowerCase();
-
-  const lista = produtos.filter(p =>
-    p.name.toLowerCase().includes(pesquisa)
-  );
-
-  document.getElementById("stockList").innerHTML =
-    lista.length ? lista.map(p => `
-      <div class="item">
-        <strong>${escapar(p.name)}</strong>
-        <small>Quantidade: ${Number(p.quantity)}</small>
-        <small>Stock mínimo: ${Number(p.min_quantity)}</small>
-        <small>Preço de venda: ${dinheiro(p.sale_price)}</small>
-        ${Number(p.quantity) <= Number(p.min_quantity)
-          ? '<span class="muted">Atenção: stock baixo</span>' : ""}
+  <section id="appView" class="hidden">
+    <div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1 id="businessTitle">O meu negócio</h1><div id="userLabel" class="muted"></div></div><div class="stat"><span class="muted">Produtos registados</span><strong id="productCount">0</strong></div></div></div>
+    <div class="panel">
+      <div class="tabs"><button class="tab active" data-tab="products" type="button">Produtos e stock</button><button class="tab" data-tab="movements" type="button">Movimentos</button></div>
+      <div id="productsTab">
+        <h2>Registar produto</h2>
+        <form id="productForm">
+          <div class="grid"><div><label for="productName">Nome do produto</label><input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg"></div><div><label for="productQty">Quantidade inicial</label><input id="productQty" type="number" min="0" step="0.01" value="0" required></div><div><label for="costPrice">Preço de compra (Kz)</label><input id="costPrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="salePrice">Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="minQuantity">Stock mínimo</label><input id="minQuantity" type="number" min="0" step="0.01" value="0" required></div></div>
+          <div class="actions"><button id="saveProductBtn" type="submit">Guardar produto</button></div>
+        </form>
+        <div id="productMessage" class="notice hidden" role="status"></div>
+        <div style="margin-top:22px"><h2>Lista de produtos</h2><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Compra</th><th>Venda</th><th>Acção</th></tr></thead><tbody id="productsBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div></div>
       </div>
-    `).join("") : "<p class='muted'>Nenhum produto encontrado.</p>";
-}
+      <div id="movementsTab" class="hidden"><h2>Movimentos de stock</h2><div class="notice">O registo de entradas e saídas está temporariamente indisponível enquanto concluímos a protecção de segurança desta função. Não alteres manualmente as quantidades por esta área.</div><p class="muted">Os produtos e as quantidades iniciais ficam guardados no teu negócio. O histórico de entradas e saídas será activado numa próxima actualização.</p></div>
+    </div>
+  </section>
+  <div id="globalMessage" class="notice hidden" role="status"></div>
+</main>
+<footer>MIGESTOR · Gestão simples para o teu negócio</footer>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://crljbdodonnsgwkfuvug.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_r4g5_F2ZseBCvWJjiu969Q_AndG4tDd';
+  const $ = (id) => document.getElementById(id);
+  const supabaseLib = window.supabase;
+  let db = null;
+  let currentUser = null;
+  let currentBusiness = null;
+  let currentRole = null;
+  let signupMode = false;
+  let products = [];
 
-function renderProducts() {
-  const permitido = podeGerirProdutos();
+  function message(id, text, type) {
+    const el = $(id); el.textContent = text; el.className = 'notice' + (type ? ' ' + type : ''); el.classList.remove('hidden');
+  }
+  function hideMessage(id) { $(id).classList.add('hidden'); }
+  function showView(view) {
+    ['authView','setupView','appView'].forEach(id => $(id).classList.add('hidden'));
+    $(view).classList.remove('hidden');
+  }
+  function setBusy(button, busy, label) {
+    button.disabled = busy;
+    if (busy) { button.dataset.oldText = button.textContent; button.textContent = label || 'Aguarda...'; }
+    else if (button.dataset.oldText) { button.textContent = button.dataset.oldText; delete button.dataset.oldText; }
+  }
+  function money(value) { return Number(value || 0).toLocaleString('pt-PT', {maximumFractionDigits:2}); }
+  function safeText(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-  document.getElementById("productPermission").classList.toggle("hidden", permitido);
-
-  ["productName", "costPrice", "salePrice", "quantity", "minQuantity", "saveProductBtn"]
-    .forEach(id => {
-      document.getElementById(id).disabled = !permitido;
-    });
-
-  document.getElementById("productList").innerHTML =
-    produtos.length ? produtos.map(p => `
-      <div class="item">
-        <strong>${escapar(p.name)}</strong>
-        <small>Custo: ${dinheiro(p.cost_price)}</small>
-        <small>Venda: ${dinheiro(p.sale_price)}</small>
-        <small>Stock: ${Number(p.quantity)}</small>
-        ${perfil === "owner" ? `
-          <button class="danger" onclick="apagarProduto('${p.id}')">
-            Apagar produto
-          </button>
-        ` : ""}
-      </div>
-    `).join("") : "<p class='muted'>Ainda não existem produtos.</p>";
-}
-
-async function guardarProduto() {
-  if (!podeGerirProdutos()) {
-    alert("Não tens autorização para criar produtos.");
-    return;
+  async function loadSession() {
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    currentUser = data.session ? data.session.user : null;
+    if (!currentUser) {
+      currentBusiness = null; currentRole = null; $('logoutBtn').classList.add('hidden'); showView('authView'); return;
+    }
+    $('logoutBtn').classList.remove('hidden');
+    $('userLabel').textContent = currentUser.email || '';
+    await loadBusiness();
   }
 
-  const nome = document.getElementById("productName").value.trim();
-  const custo = Number(document.getElementById("costPrice").value);
-  const venda = Number(document.getElementById("salePrice").value);
-  const quantidade = Number(document.getElementById("quantity").value);
-  const minimo = Number(document.getElementById("minQuantity").value);
-
-  if (!nome || [custo, venda, quantidade, minimo].some(n => !Number.isFinite(n) || n < 0)) {
-    alert("Preenche correctamente todos os campos.");
-    return;
+  async function loadBusiness() {
+    const { data: memberships, error: memberError } = await db.from('business_members').select('business_id, role, created_at').eq('user_id', currentUser.id).order('created_at', {ascending:true}).limit(1);
+    if (memberError) throw memberError;
+    if (memberships && memberships.length) {
+      currentRole = memberships[0].role;
+      const { data: business, error: businessError } = await db.from('businesses').select('id,name').eq('id', memberships[0].business_id).maybeSingle();
+      if (businessError) throw businessError;
+      if (business) { currentBusiness = business; await showApp(); return; }
+    }
+    const { data: created, error: createdError } = await db.from('businesses').select('id,name,created_at').eq('created_by', currentUser.id).order('created_at', {ascending:true}).limit(1);
+    if (createdError) throw createdError;
+    if (created && created.length) {
+      const ownedBusiness = created[0];
+      const { error: addOwnerError } = await db.from('business_members').insert({business_id:ownedBusiness.id,user_id:currentUser.id,role:'owner'});
+      if (addOwnerError && !String(addOwnerError.message || '').toLowerCase().includes('duplicate')) throw addOwnerError;
+      currentBusiness = ownedBusiness; currentRole = 'owner'; await showApp(); return;
+    }
+    currentBusiness = null; currentRole = null; showView('setupView');
   }
 
-  const { error } = await sb.from("products").insert({
-    business_id: businessId,
-    name: nome,
-    cost_price: custo,
-    sale_price: venda,
-    quantity: quantidade,
-    min_quantity: minimo,
-    created_by: utilizador.id
-  });
-
-  if (error) {
-    alert("Erro ao guardar produto: " + error.message);
-    return;
+  async function showApp() {
+    $('businessTitle').textContent = currentBusiness.name;
+    $('productForm').classList.toggle('hidden', !['owner','manager'].includes(currentRole));
+    showView('appView');
+    await loadProducts();
   }
 
-  ["productName", "costPrice", "salePrice", "quantity", "minQuantity"]
-    .forEach(id => document.getElementById(id).value = "");
-
-  alert("Produto registado com sucesso!");
-  await carregarProdutos();
-}
-
-async function apagarProduto(id) {
-  if (perfil !== "owner") {
-    alert("Só o proprietário pode apagar produtos.");
-    return;
+  async function loadProducts() {
+    $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
+    const { data, error } = await db.from('products').select('id,name,quantity,cost_price,sale_price,min_quantity,created_at').eq('business_id', currentBusiness.id).order('name');
+    if (error) throw error;
+    products = data || [];
+    $('productCount').textContent = products.length;
+    if (!products.length) { $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>'; return; }
+    $('productsBody').innerHTML = products.map(p => {
+      const canDelete = currentRole === 'owner';
+      const qtyStyle = Number(p.quantity) <= Number(p.min_quantity) ? ' style="color:#b42318;font-weight:700"' : '';
+      return `<tr><td>${safeText(p.name)}</td><td${qtyStyle}>${money(p.quantity)}</td><td>${money(p.cost_price)} Kz</td><td>${money(p.sale_price)} Kz</td><td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td></tr>`;
+    }).join('');
   }
 
-  if (!confirm("Tens a certeza de que pretendes apagar este produto?")) return;
-
-  const { error } = await sb
-    .from("products")
-    .delete()
-    .eq("id", id)
-    .eq("business_id", businessId);
-
-  if (error) {
-    alert("Não foi possível apagar: " + error.message);
-    return;
+  async function createBusiness(event) {
+    event.preventDefault(); const btn = event.submitter || $('businessForm').querySelector('button'); setBusy(btn,true,'A criar...'); hideMessage('setupMessage');
+    try {
+      const name = $('businessName').value.trim();
+      if (!name) throw new Error('Escreve o nome do negócio.');
+      const { data: business, error: businessError } = await db.from('businesses').insert({name, created_by:currentUser.id}).select('id,name').single();
+      if (businessError) throw businessError;
+      const { error: memberError } = await db.from('business_members').insert({business_id:business.id,user_id:currentUser.id,role:'owner'});
+      if (memberError) throw new Error('O negócio foi criado, mas não foi possível concluir a associação do proprietário. Contacta o suporte antes de tentares criar outro negócio. Detalhe: ' + memberError.message);
+      currentBusiness = business; currentRole = 'owner'; await showApp();
+    } catch (e) { message('setupMessage', e.message || 'Não foi possível criar o negócio.', 'error'); }
+    finally { setBusy(btn,false); }
   }
 
-  await carregarProdutos();
-}
-
-function preencherProdutosMovimento() {
-  const select = document.getElementById("movementProduct");
-
-  select.innerHTML = produtos.map(p =>
-    `<option value="${p.id}">${escapar(p.name)} — Stock: ${Number(p.quantity)}</option>`
-  ).join("");
-}
-
-async function registarMovimento() {
-  alert("Os movimentos estão temporariamente indisponíveis. Estamos a concluir a configuração segura da actualização do stock.");
-}
-
-async function carregarHistorico() {
-  const { data, error } = await sb
-    .from("stock_movements")
-    .select("id, product_id, movement_type, quantity, note, created_at, created_by")
-    .eq("business_id", businessId)
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error) {
-    document.getElementById("historyList").textContent =
-      "Erro ao carregar histórico: " + error.message;
-    return;
+  async function saveProduct(event) {
+    event.preventDefault(); const btn = $('saveProductBtn'); setBusy(btn,true,'A guardar...'); hideMessage('productMessage');
+    try {
+      if (!['owner','manager'].includes(currentRole)) throw new Error('A tua conta não tem permissão para registar produtos.');
+      const name = $('productName').value.trim();
+      const quantity = Number($('productQty').value); const cost = Number($('costPrice').value); const sale = Number($('salePrice').value); const min = Number($('minQuantity').value);
+      if (!name || [quantity,cost,sale,min].some(n => !Number.isFinite(n) || n < 0)) throw new Error('Verifica os dados. Os valores não podem ser negativos.');
+      const { error } = await db.from('products').insert({business_id:currentBusiness.id,name,quantity,cost_price:cost,sale_price:sale,min_quantity:min,created_by:currentUser.id});
+      if (error) throw error;
+      $('productForm').reset(); $('productQty').value='0'; $('costPrice').value='0'; $('salePrice').value='0'; $('minQuantity').value='0';
+      message('productMessage','Produto registado com sucesso.','success'); await loadProducts();
+    } catch (e) { message('productMessage',e.message || 'Não foi possível guardar o produto.','error'); }
+    finally { setBusy(btn,false); }
   }
 
-  const lista = data || [];
+  async function deleteProduct(id) {
+    if (currentRole !== 'owner') return;
+    const product = products.find(p => p.id === id); if (!product) return;
+    if (!confirm(`Tens a certeza de que queres eliminar o produto "${product.name}"?`)) return;
+    try {
+      const { error } = await db.from('products').delete().eq('id',id).eq('business_id',currentBusiness.id);
+      if (error) throw error;
+      await loadProducts();
+      message('productMessage','Produto eliminado.','success');
+    } catch (e) { message('productMessage',e.message || 'Não foi possível eliminar o produto.','error'); }
+  }
 
-  document.getElementById("historyList").innerHTML =
-    lista.length ? lista.map(m => {
-      const produto = produtos.find(p => p.id === m.product_id);
-      const tipo = m.movement_type === "entry" ? "Entrada" : "Saída";
+  async function authSubmit(event) {
+    event.preventDefault(); const btn = $('authSubmit'); setBusy(btn,true,signupMode?'A criar conta...':'A entrar...'); hideMessage('authMessage');
+    try {
+      const email = $('email').value.trim(); const password = $('password').value;
+      if (signupMode) {
+        const fullName = $('fullName').value.trim();
+        const { data, error } = await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+        if (error) throw error;
+        if (data.session) { currentUser=data.user; await loadBusiness(); }
+        else message('authMessage','Conta criada. Verifica o teu e-mail e confirma o endereço antes de iniciares sessão.','success');
+      } else {
+        const { error } = await db.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        await loadSession();
+      }
+    } catch (e) { message('authMessage',e.message || 'Não foi possível concluir a operação.','error'); }
+    finally { setBusy(btn,false); }
+  }
 
-      return `
-        <div class="item">
-          <strong>${tipo}: ${escapar(produto ? produto.name : "Produto")}</strong>
-          <small>Quantidade: ${Number(m.quantity)}</small>
-          <small>Observação: ${escapar(m.note || "Sem observação")}</small>
-          <small>${new Date(m.created_at).toLocaleString("pt-PT")}</small>
-        </div>
-      `;
-    }).join("") : "<p class='muted'>Ainda não existem movimentos.</p>";
-}
+  function setAuthMode(signup) {
+    signupMode = signup; $('nameField').classList.toggle('hidden',!signup);
+    $('showLogin').classList.toggle('active',!signup); $('showSignup').classList.toggle('active',signup);
+    $('authSubmit').textContent = signup ? 'Criar conta' : 'Entrar'; $('password').autocomplete = signup ? 'new-password' : 'current-password'; hideMessage('authMessage');
+  }
+
+  function initTabs() {
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active',b===btn));
+      $('productsTab').classList.toggle('hidden',btn.dataset.tab!=='products');
+      $('movementsTab').classList.toggle('hidden',btn.dataset.tab!=='movements');
+    }));
+  }
+
+  async function start() {
+    if (!supabaseLib || !supabaseLib.createClient) { message('globalMessage','Não foi possível carregar o serviço de autenticação. Verifica a ligação à internet e actualiza a página.','error'); return; }
+    db = supabaseLib.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    $('authForm').addEventListener('submit',authSubmit);
+    $('showLogin').addEventListener('click',()=>setAuthMode(false));
+    $('showSignup').addEventListener('click',()=>setAuthMode(true));
+    $('businessForm').addEventListener('submit',createBusiness);
+    $('productForm').addEventListener('submit',saveProduct);
+    $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-delete]');if(btn)deleteProduct(btn.dataset.delete);});
+    $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)message('globalMessage',error.message,'error');else{currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
+    initTabs();
+    try { await loadSession(); } catch(e) { showView('authView'); message('authMessage',e.message || 'Não foi possível carregar a tua conta.','error'); }
+    db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
+  }
+  document.addEventListener('DOMContentLoaded',start);
+})();
 </script>
-
+</body>
+  </html>
+  
