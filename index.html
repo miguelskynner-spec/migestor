@@ -1,158 +1,585 @@
+
 <!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MIGESTOR - Gestão Comercial</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5f9;color:#192b42;font-family:Arial,sans-serif}
-header{background:#14243a;color:white;padding:22px 16px}
-.logo{font-size:28px;font-weight:bold;letter-spacing:1px}
-.logo span{color:#e5ad42}
-header p{margin:5px 0 0;font-size:13px}
-main{padding:15px;max-width:850px;margin:auto}
-.card{background:white;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0000000c}
-h2{font-size:18px;margin:0 0 14px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#e8eef7;padding:14px;border-radius:10px}
-.stat small{display:block;color:#596b80}
-.stat strong{font-size:23px}
-input,select{width:100%;padding:12px;margin:5px 0 12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px;background:white}
-label{font-size:13px;font-weight:bold}
-button{border:0;border-radius:8px;padding:12px;background:#2457a6;color:white;font-weight:bold;font-size:14px;cursor:pointer}
-nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-nav button{flex:1;min-width:75px;padding:11px 5px}
-nav button.active{background:#14243a}
-.hidden{display:none}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e5eaf0}
-th{color:#64748b}
-.table{overflow-x:auto}
-.low{color:#b45a00;font-weight:bold}
-.ok{color:#16845b;font-weight:bold}
-.msg{font-size:12px;color:#66768a}
-footer{text-align:center;color:#687789;font-size:12px;padding:20px}
+header{background:#142b49;color:white;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:27px;letter-spacing:2px}
+header p{margin:7px 0 0;color:#d9bd75;font-size:13px}
+main{max-width:850px;margin:22px auto;padding:0 14px}
+.card{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #172b4410}
+h2{font-size:19px;margin:0 0 15px}
+h3{font-size:16px;margin:0 0 12px}
+input,select,button{width:100%;padding:13px;margin:6px 0;border:1px solid #d5dce5;border-radius:8px;font-size:15px}
+button{background:#173657;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e9eef4;color:#173657}
+button.danger{background:#a83232}
+button:disabled{opacity:.5}
+label{font-size:13px;font-weight:bold;display:block;margin-top:9px}
+small,.muted{color:#68788b}
+.hidden{display:none!important}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{width:auto;flex:1;min-width:100px;padding:11px 8px}
+.tabs button.active{background:#c49a42;color:#142b49}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:#edf2f7;border-radius:9px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:22px;color:#173657}
+.stat span{font-size:12px;color:#68788b}
+.item{border-bottom:1px solid #e5eaf0;padding:12px 0}
+.item:last-child{border:0}
+.item strong{display:block}
+.item small{display:block;margin-top:5px}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.notice{padding:11px;border-radius:8px;background:#fff4d9;color:#735519;font-size:13px;margin:10px 0}
+.success{background:#e5f5eb;color:#21643a}
+.error{background:#fde9e9;color:#922d2d}
+footer{text-align:center;padding:20px;color:#8290a0;font-size:12px}
+@media(max-width:500px){.statgrid{grid-template-columns:1fr 1fr}.row{display:block}}
 </style>
 </head>
 <body>
 <header>
-<div class="logo">MI<span>GESTOR</span></div>
+<h1>MIGESTOR</h1>
 <p>O controlo do teu negócio começa aqui.</p>
 </header>
+
 <main>
+<section id="authArea" class="card">
+<h2>Aceder ao MIGESTOR</h2>
+<div id="authMessage" class="notice hidden"></div>
+
+<label>Email</label>
+<input id="email" type="email" placeholder="O teu email">
+
+<label>Palavra-passe</label>
+<input id="password" type="password" placeholder="Mínimo de 6 caracteres">
+
+<button id="loginBtn" onclick="entrar()">Iniciar sessão</button>
+<button class="secondary" onclick="criarConta()">Criar conta</button>
+<p class="muted" style="font-size:12px">
+Ao criares uma conta, poderás registar o teu estabelecimento e começar a gerir o stock.
+</p>
+</section>
+
+<section id="businessArea" class="card hidden">
+<h2>Configurar estabelecimento</h2>
+<p class="muted">Ainda não tens um estabelecimento associado a esta conta.</p>
+<label>Nome do estabelecimento</label>
+<input id="businessName" placeholder="Ex.: Minha Cantina">
+<button onclick="criarEstabelecimento()">Criar estabelecimento</button>
+</section>
+
+<section id="appArea" class="hidden">
 <div class="card">
-<label>ESTABELECIMENTO</label>
-<input id="loja" value="Minha Cantina">
-<label>PERFIL DE ACESSO</label>
-<select id="perfil">
-<option>Proprietário</option>
-<option>Gerente</option>
-<option>Funcionário</option>
-</select>
+<div class="row">
+<div>
+<h2 id="businessTitle">Meu estabelecimento</h2>
+<small id="userInfo"></small>
+</div>
+<button class="secondary" style="max-width:110px" onclick="sair()">Sair</button>
+</div>
 </div>
 
-<div class="stats">
-<div class="stat"><small>Produtos</small><strong id="total">0</strong></div>
-<div class="stat"><small>Unidades em stock</small><strong id="unidades">0</strong></div>
-<div class="stat"><small>Valor do stock</small><strong id="valor">0 Kz</strong></div>
-<div class="stat"><small>Stock baixo</small><strong id="baixo">0</strong></div>
+<div class="card">
+<div class="statgrid">
+<div class="stat"><strong id="totalProducts">0</strong><span>Produtos</span></div>
+<div class="stat"><strong id="totalUnits">0</strong><span>Unidades em stock</span></div>
+<div class="stat"><strong id="lowStock">0</strong><span>Stock baixo</span></div>
+</div>
 </div>
 
-<nav>
-<button class="active" onclick="aba('stock',this)">Stock</button>
-<button onclick="aba('produtos',this)">Produtos</button>
-<button onclick="aba('movimento',this)">Movimentos</button>
-<button onclick="aba('historico',this)">Histórico</button>
-</nav>
-
-<section id="stock" class="card">
-<h2>Stock disponível</h2>
-<div class="table">
-<table><thead><tr><th>Produto</th><th>Quantidade</th><th>Mínimo</th><th>Estado</th></tr></thead>
-<tbody id="lista"></tbody></table>
+<div class="tabs">
+<button class="active" onclick="mostrarAba('stock',this)">Stock</button>
+<button onclick="mostrarAba('products',this)">Produtos</button>
+<button onclick="mostrarAba('movement',this)">Movimentos</button>
+<button onclick="mostrarAba('history',this)">Histórico</button>
 </div>
-</section>
 
-<section id="produtos" class="card hidden">
+<div id="stockTab" class="card">
+<h2>Estado do stock</h2>
+<input id="stockSearch" placeholder="Pesquisar produto..." oninput="renderStock()">
+<div id="stockList"></div>
+</div>
+
+<div id="productsTab" class="card hidden">
 <h2>Registar produto</h2>
-<form id="formProduto">
+<div id="productPermission" class="notice hidden">O teu perfil não permite criar produtos.</div>
 <label>Nome do produto</label>
-<input id="nome" required placeholder="Ex.: Arroz 1 kg">
-<label>Preço de custo (Kz)</label>
-<input id="custo" type="number" min="0" required>
-<label>Preço de venda (Kz)</label>
-<input id="preco" type="number" min="0" required>
-<label>Quantidade inicial</label>
-<input id="quantidade" type="number" min="0" required>
-<label>Stock mínimo</label>
-<input id="minimo" type="number" min="0" value="5" required>
-<button type="submit">Guardar produto</button>
-</form>
-<p class="msg">O funcionário não pode criar produtos.</p>
-</section>
+<input id="productName" placeholder="Nome do produto">
+<div class="row">
+<div><label>Preço de custo (Kz)</label><input id="costPrice" type="number" min="0" placeholder="0"></div>
+<div><label>Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>Quantidade inicial</label><input id="quantity" type="number" min="0" placeholder="0"></div>
+<div><label>Stock mínimo</label><input id="minQuantity" type="number" min="0" placeholder="0"></div>
+</div>
+<button id="saveProductBtn" onclick="guardarProduto()">Guardar produto</button>
+<h3 style="margin-top:22px">Produtos registados</h3>
+<div id="productList"></div>
+</div>
 
-<section id="movimento" class="card hidden">
-<h2>Entrada ou saída</h2>
-<label>Tipo de movimento</label>
-<select id="tipo"><option value="Entrada">Entrada de mercadoria</option><option value="Saída">Saída / venda</option></select>
+<div id="movementTab" class="card hidden">
+<h2>Registar movimento</h2>
 <label>Produto</label>
-<select id="produto"></select>
+<select id="movementProduct"></select>
+<label>Tipo de movimento</label>
+<select id="movementType">
+<option value="entry">Entrada de stock</option>
+<option value="exit">Saída de stock</option>
+</select>
 <label>Quantidade</label>
-<input id="qtd" type="number" min="1" value="1">
+<input id="movementQuantity" type="number" min="1" placeholder="Quantidade">
 <label>Observação</label>
-<input id="obs" placeholder="Opcional">
-<button onclick="movimentar()">Registar movimento</button>
-</section>
+<input id="movementNote" placeholder="Ex.: Compra ou venda">
+<button onclick="registarMovimento()">Registar movimento</button>
+</div>
 
-<section id="historico" class="card hidden">
+<div id="historyTab" class="card hidden">
 <h2>Histórico de movimentos</h2>
-<div class="table">
-<table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th>Qtd.</th></tr></thead>
-<tbody id="movimentos"></tbody></table>
+<div id="historyList"></div>
 </div>
 </section>
-<p class="msg">Versão experimental MIGESTOR. Utilize dados fictícios durante os testes.</p>
 </main>
-<footer>MIGESTOR © 2026 · Gestão simples para o teu negócio</footer>
 
-<script>
-const chave="migestor_v1";
-let dados=JSON.parse(localStorage.getItem(chave)||'{"produtos":[],"movimentos":[]}');
-const el=id=>document.getElementById(id);
-function guardar(){localStorage.setItem(chave,JSON.stringify(dados));atualizar()}
-function moeda(n){return Number(n).toLocaleString("pt-PT")+" Kz"}
-function atualizar(){
-el("total").textContent=dados.produtos.length;
-el("unidades").textContent=dados.produtos.reduce((s,p)=>s+p.q,0);
-el("valor").textContent=moeda(dados.produtos.reduce((s,p)=>s+p.q*p.c,0));
-el("baixo").textContent=dados.produtos.filter(p=>p.q<=p.m).length;
-el("lista").innerHTML=dados.produtos.map(p=>`<tr><td>${p.n}</td><td>${p.q}</td><td>${p.m}</td><td class="${p.q<=p.m?'low':'ok'}">${p.q<=p.m?'Stock baixo':'Suficiente'}</td></tr>`).join("")||'<tr><td colspan="4">Sem produtos registados.</td></tr>';
-el("produto").innerHTML=dados.produtos.map((p,i)=>`<option value="${i}">${p.n} (stock: ${p.q})</option>`).join("");
-el("movimentos").innerHTML=dados.movimentos.slice().reverse().map(m=>`<tr><td>${m.d}</td><td>${m.t}</td><td>${m.n}</td><td>${m.q}</td></tr>`).join("")||'<tr><td colspan="4">Sem movimentos.</td></tr>';
-}
-function aba(id,b){
-["stock","produtos","movimento","historico"].forEach(x=>el(x).classList.toggle("hidden",x!==id));
-document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
-}
-el("formProduto").onsubmit=e=>{
-e.preventDefault();
-if(el("perfil").value==="Funcionário"){alert("Sem autorização para criar produtos.");return}
-dados.produtos.push({n:el("nome").value,c:+el("custo").value,v:+el("preco").value,q:+el("quantidade").value,m:+el("minimo").value});
-e.target.reset();el("minimo").value=5;guardar();alert("Produto registado!");
-};
-function movimentar(){
-let i=+el("produto").value,p=dados.produtos[i],q=+el("qtd").value,t=el("tipo").value;
-if(!p){alert("Registe primeiro um produto.");return}
-if(q<1){alert("Quantidade inválida.");return}
-if(t==="Saída"&&q>p.q){alert("Stock insuficiente!");return}
-p.q+=t==="Entrada"?q:-q;
-dados.movimentos.push({d:new Date().toLocaleString("pt-PT"),t,n:p.n,q});
-el("qtd").value=1;el("obs").value="";guardar();alert("Movimento registado!");
-}
-el("perfil").onchange=()=>{};
-atualizar();
-</script>
+<footer>MIGESTOR · Gestão simples para o teu negócio</footer>
 </body>
   </html>
   
+<script>
+const SUPABASE_URL = "https://crljbdodonnsgwkfuvug.supabase.co";
+const SUPABASE_KEY = "sb_publishable_r4g5_F2ZseBCvWJjiu969Q_AndG4tDd";
+
+const sb = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let utilizador = null;
+let estabelecimento = null;
+let businessId = null;
+let perfil = null;
+let produtos = [];
+
+function mensagem(texto, tipo = "notice") {
+  const el = document.getElementById("authMessage");
+  el.textContent = texto;
+  el.className = "notice " + tipo;
+}
+
+async function criarConta() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || password.length < 6) {
+    mensagem("Introduz um email válido e uma palavra-passe com pelo menos 6 caracteres.", "error");
+    return;
+  }
+
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password
+  });
+
+  if (error) {
+    mensagem(error.message, "error");
+    return;
+  }
+
+  if (!data.session) {
+    mensagem("Conta criada. Verifica o teu email para confirmar o registo e depois inicia sessão.", "success");
+    return;
+  }
+
+  utilizador = data.user;
+  await carregarSessao();
+}
+
+async function entrar() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    mensagem("Preenche o email e a palavra-passe.", "error");
+    return;
+  }
+
+  const { data, error } = await sb.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    mensagem(error.message, "error");
+    return;
+  }
+
+  utilizador = data.user;
+  await carregarSessao();
+}
+
+async function carregarSessao() {
+  const { data: authData, error: authError } =
+    await sb.auth.getUser();
+
+  if (authError || !authData.user) {
+    mostrarAutenticacao();
+    return;
+  }
+
+  utilizador = authData.user;
+
+  const { data: membros, error } = await sb
+    .from("business_members")
+    .select("business_id, role")
+    .eq("user_id", utilizador.id);
+
+  if (error) {
+    mensagem("Não foi possível carregar o teu perfil: " + error.message, "error");
+    return;
+  }
+
+  if (!membros || membros.length === 0) {
+    document.getElementById("authArea").classList.add("hidden");
+    document.getElementById("appArea").classList.add("hidden");
+    document.getElementById("businessArea").classList.remove("hidden");
+    return;
+  }
+
+  if (membros.length > 1) {
+    mensagem("Esta conta está associada a mais de um estabelecimento. A selecção de estabelecimento será configurada numa próxima versão.", "error");
+    return;
+  }
+
+  businessId = membros[0].business_id;
+  perfil = membros[0].role;
+
+  const { data: negocio, error: businessError } = await sb
+    .from("businesses")
+    .select("id, name")
+    .eq("id", businessId)
+    .single();
+
+  if (businessError) {
+    mensagem("Não foi possível carregar o estabelecimento: " + businessError.message, "error");
+    return;
+  }
+
+  estabelecimento = negocio;
+  abrirAplicacao();
+}
+
+async function criarEstabelecimento() {
+  const nome = document.getElementById("businessName").value.trim();
+
+  if (!nome) {
+    alert("Introduz o nome do estabelecimento.");
+    return;
+  }
+
+  const { data: negocio, error: businessError } = await sb
+    .from("businesses")
+    .insert({
+      name: nome,
+      created_by: utilizador.id
+    })
+    .select("id, name")
+    .single();
+
+  if (businessError) {
+    alert("Erro ao criar estabelecimento: " + businessError.message);
+    return;
+  }
+
+  const { error: memberError } = await sb
+    .from("business_members")
+    .insert({
+      business_id: negocio.id,
+      user_id: utilizador.id,
+      role: "owner"
+    });
+
+  if (memberError) {
+    alert("O estabelecimento foi criado, mas não foi possível registar o proprietário: " + memberError.message + ". Contacta o suporte antes de repetir.");
+    return;
+  }
+
+  businessId = negocio.id;
+  estabelecimento = negocio;
+  perfil = "owner";
+
+  abrirAplicacao();
+}
+
+function abrirAplicacao() {
+  document.getElementById("authArea").classList.add("hidden");
+  document.getElementById("businessArea").classList.add("hidden");
+  document.getElementById("appArea").classList.remove("hidden");
+
+  document.getElementById("businessTitle").textContent = estabelecimento.name;
+  document.getElementById("userInfo").textContent =
+    utilizador.email + " · " + perfil;
+
+  carregarProdutos();
+}
+
+function mostrarAutenticacao() {
+  document.getElementById("authArea").classList.remove("hidden");
+  document.getElementById("businessArea").classList.add("hidden");
+  document.getElementById("appArea").classList.add("hidden");
+}
+
+async function sair() {
+  const { error } = await sb.auth.signOut();
+
+  if (error) {
+    alert("Não foi possível terminar a sessão: " + error.message);
+    return;
+  }
+
+  utilizador = null;
+  estabelecimento = null;
+  businessId = null;
+  perfil = null;
+  produtos = [];
+
+  mostrarAutenticacao();
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    mostrarAutenticacao();
+  }
+});
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const { data } = await sb.auth.getSession();
+
+  if (data.session) {
+    await carregarSessao();
+  }
+});
+</script>
+
+<script>
+function podeGerirProdutos() {
+  return ["owner", "manager"].includes(perfil);
+}
+
+function escapar(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function dinheiro(valor) {
+  return Number(valor || 0).toLocaleString("pt-PT") + " Kz";
+}
+
+function mostrarAba(nome, botao) {
+  ["stock", "products", "movement", "history"].forEach(aba => {
+    document.getElementById(aba + "Tab").classList.add("hidden");
+  });
+
+  document.getElementById(nome + "Tab").classList.remove("hidden");
+
+  document.querySelectorAll(".tabs button").forEach(b => {
+    b.classList.remove("active");
+  });
+
+  if (botao) botao.classList.add("active");
+}
+
+async function carregarProdutos() {
+  const { data, error } = await sb
+    .from("products")
+    .select("id, business_id, name, cost_price, sale_price, quantity, min_quantity, created_at")
+    .eq("business_id", businessId)
+    .order("name");
+
+  if (error) {
+    alert("Erro ao carregar produtos: " + error.message);
+    return;
+  }
+
+  produtos = data || [];
+  atualizarResumo();
+  renderStock();
+  renderProducts();
+  preencherProdutosMovimento();
+  carregarHistorico();
+}
+
+function atualizarResumo() {
+  document.getElementById("totalProducts").textContent = produtos.length;
+
+  document.getElementById("totalUnits").textContent =
+    produtos.reduce((s, p) => s + Number(p.quantity || 0), 0);
+
+  document.getElementById("lowStock").textContent =
+    produtos.filter(p => Number(p.quantity) <= Number(p.min_quantity)).length;
+}
+
+function renderStock() {
+  const pesquisa = document.getElementById("stockSearch").value.toLowerCase();
+
+  const lista = produtos.filter(p =>
+    p.name.toLowerCase().includes(pesquisa)
+  );
+
+  document.getElementById("stockList").innerHTML =
+    lista.length ? lista.map(p => `
+      <div class="item">
+        <strong>${escapar(p.name)}</strong>
+        <small>Quantidade: ${Number(p.quantity)}</small>
+        <small>Stock mínimo: ${Number(p.min_quantity)}</small>
+        <small>Preço de venda: ${dinheiro(p.sale_price)}</small>
+        ${Number(p.quantity) <= Number(p.min_quantity)
+          ? '<span class="muted">Atenção: stock baixo</span>' : ""}
+      </div>
+    `).join("") : "<p class='muted'>Nenhum produto encontrado.</p>";
+}
+
+function renderProducts() {
+  const permitido = podeGerirProdutos();
+
+  document.getElementById("productPermission").classList.toggle("hidden", permitido);
+
+  ["productName", "costPrice", "salePrice", "quantity", "minQuantity", "saveProductBtn"]
+    .forEach(id => {
+      document.getElementById(id).disabled = !permitido;
+    });
+
+  document.getElementById("productList").innerHTML =
+    produtos.length ? produtos.map(p => `
+      <div class="item">
+        <strong>${escapar(p.name)}</strong>
+        <small>Custo: ${dinheiro(p.cost_price)}</small>
+        <small>Venda: ${dinheiro(p.sale_price)}</small>
+        <small>Stock: ${Number(p.quantity)}</small>
+        ${perfil === "owner" ? `
+          <button class="danger" onclick="apagarProduto('${p.id}')">
+            Apagar produto
+          </button>
+        ` : ""}
+      </div>
+    `).join("") : "<p class='muted'>Ainda não existem produtos.</p>";
+}
+
+async function guardarProduto() {
+  if (!podeGerirProdutos()) {
+    alert("Não tens autorização para criar produtos.");
+    return;
+  }
+
+  const nome = document.getElementById("productName").value.trim();
+  const custo = Number(document.getElementById("costPrice").value);
+  const venda = Number(document.getElementById("salePrice").value);
+  const quantidade = Number(document.getElementById("quantity").value);
+  const minimo = Number(document.getElementById("minQuantity").value);
+
+  if (!nome || [custo, venda, quantidade, minimo].some(n => !Number.isFinite(n) || n < 0)) {
+    alert("Preenche correctamente todos os campos.");
+    return;
+  }
+
+  const { error } = await sb.from("products").insert({
+    business_id: businessId,
+    name: nome,
+    cost_price: custo,
+    sale_price: venda,
+    quantity: quantidade,
+    min_quantity: minimo,
+    created_by: utilizador.id
+  });
+
+  if (error) {
+    alert("Erro ao guardar produto: " + error.message);
+    return;
+  }
+
+  ["productName", "costPrice", "salePrice", "quantity", "minQuantity"]
+    .forEach(id => document.getElementById(id).value = "");
+
+  alert("Produto registado com sucesso!");
+  await carregarProdutos();
+}
+
+async function apagarProduto(id) {
+  if (perfil !== "owner") {
+    alert("Só o proprietário pode apagar produtos.");
+    return;
+  }
+
+  if (!confirm("Tens a certeza de que pretendes apagar este produto?")) return;
+
+  const { error } = await sb
+    .from("products")
+    .delete()
+    .eq("id", id)
+    .eq("business_id", businessId);
+
+  if (error) {
+    alert("Não foi possível apagar: " + error.message);
+    return;
+  }
+
+  await carregarProdutos();
+}
+
+function preencherProdutosMovimento() {
+  const select = document.getElementById("movementProduct");
+
+  select.innerHTML = produtos.map(p =>
+    `<option value="${p.id}">${escapar(p.name)} — Stock: ${Number(p.quantity)}</option>`
+  ).join("");
+}
+
+async function registarMovimento() {
+  alert("Os movimentos estão temporariamente indisponíveis. Estamos a concluir a configuração segura da actualização do stock.");
+}
+
+async function carregarHistorico() {
+  const { data, error } = await sb
+    .from("stock_movements")
+    .select("id, product_id, movement_type, quantity, note, created_at, created_by")
+    .eq("business_id", businessId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    document.getElementById("historyList").textContent =
+      "Erro ao carregar histórico: " + error.message;
+    return;
+  }
+
+  const lista = data || [];
+
+  document.getElementById("historyList").innerHTML =
+    lista.length ? lista.map(m => {
+      const produto = produtos.find(p => p.id === m.product_id);
+      const tipo = m.movement_type === "entry" ? "Entrada" : "Saída";
+
+      return `
+        <div class="item">
+          <strong>${tipo}: ${escapar(produto ? produto.name : "Produto")}</strong>
+          <small>Quantidade: ${Number(m.quantity)}</small>
+          <small>Observação: ${escapar(m.note || "Sem observação")}</small>
+          <small>${new Date(m.created_at).toLocaleString("pt-PT")}</small>
+        </div>
+      `;
+    }).join("") : "<p class='muted'>Ainda não existem movimentos.</p>";
+}
+</script>
+
