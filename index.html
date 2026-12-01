@@ -280,34 +280,50 @@ await loadMovements();
   }
   
 async function loadProducts() {
-    $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
+  $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
 
-    const { data, error } = await db.from('products')
-      .select('id,name,quantity,cost_price,sale_price,min_quantity,created_at')
-      .eq('business_id', currentBusiness.id)
-      .order('name');
+  const { data, error } = await db.from('products')
+    .select('id,name,quantity,cost_price,sale_price,min_quantity,created_at')
+    .eq('business_id', currentBusiness.id)
+    .order('name');
 
-    if (error) throw error;
+  if (error) throw error;
 
-    products = data || [];
+  products = data || [];
 
-    $('productCount').textContent = products.length;
+  $('productCount').textContent = products.length;
 
-    const stockValue = products.reduce((total, p) => {
-      return total + (Number(p.quantity) * Number(p.cost_price));
-    }, 0);
+  const stockValue = products.reduce((total, p) => {
+    return total + (Number(p.quantity) * Number(p.cost_price));
+  }, 0);
 
-    const lowStockCount = products.filter(p => {
-      return Number(p.quantity) <= Number(p.min_quantity);
-    }).length;
+  const lowStockCount = products.filter(p => {
+    return Number(p.quantity) <= Number(p.min_quantity);
+  }).length;
 
-    $('stockValue').textContent = money(stockValue) + ' Kz';
-    $('lowStockCount').textContent = lowStockCount;
+  $('stockValue').textContent = money(stockValue) + ' Kz';
+  $('lowStockCount').textContent = lowStockCount;
 
-    if (!products.length) {
-      $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>';
-      return;
-    }
+  if (!products.length) {
+    $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>';
+    return;
+  }
+
+  $('productsBody').innerHTML = products.map(p => {
+    const canDelete = currentRole === 'owner';
+    const qtyStyle = Number(p.quantity) <= Number(p.min_quantity)
+      ? ' style="color:#b42318;font-weight:700"'
+      : '';
+
+    return `<tr>
+      <td>${safeText(p.name)}</td>
+      <td${qtyStyle}>${money(p.quantity)}</td>
+      <td>${money(p.cost_price)} Kz</td>
+      <td>${money(p.sale_price)} Kz</td>
+      <td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td>
+    </tr>`;
+  }).join('');
+}
 
 async function saveMovement(event) {
   event.preventDefault();
