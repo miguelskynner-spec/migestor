@@ -71,29 +71,25 @@
     <div class="stat">
       <span class="muted">Produtos registados</span>
       <strong id="productCount">0</strong>
-    
-<div class="grid">
-  <div>
-    <label for="productName">Nome do produto</label>
-    <input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg">
-  </div>
-  <div>
-    <label for="productQty">Quantidade inicial</label>
-    <input id="productQty" type="number" min="0" step="0.01" value="0" required>
-  </div>
-  <div>
-    <label for="costPrice">Preço de compra (Kz)</label>
-    <input id="costPrice" type="number" min="0" step="0.01" value="0" required>
-  </div>
-  <div>
-    <label for="salePrice">Preço de venda (Kz)</label>
-    <input id="salePrice" type="number" min="0" step="0.01" value="0" required>
-  </div>
-  <div>
-    <label for="minQuantity">Stock mínimo</label>
-    <input id="minQuantity" type="number" min="0" step="0.01" value="0" required>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Valor do stock</span>
+      <strong id="stockValue">0 Kz</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Produtos com stock baixo</span>
+      <strong id="lowStockCount">0</strong>
+    </div>
   </div>
 </div>
+    <div class="panel">
+      <div class="tabs"><button class="tab active" data-tab="products" type="button">Produtos e stock</button><button class="tab" data-tab="movements" type="button">Movimentos</button></div>
+      <div id="productsTab">
+        <h2>Registar produto</h2>
+        <form id="productForm">
+          <div class="grid"><div><label for="productName">Nome do produto</label><input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg"></div><div><label for="productQty">Quantidade inicial</label><input id="productQty" type="number" min="0" step="0.01" value="0" required></div><div><label for="costPrice">Preço de compra (Kz)</label><input id="costPrice" type="nuice">Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="minQuantity">Stock mínimo<" min="0" step="0.01" value="0" required></div></div>
           <div class="actions"><button id="saveProductBtn" type="submit">Guardar produto</button></div>
         </form>
         <div id="productMessage" class="notice hidden" role="status"></div>
@@ -284,178 +280,137 @@ await loadMovements();
   }
   
 async function loadProducts() {
-  $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
+    $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
 
-  const { data, error } = await db.from('products')
-    .select('id,name,quantity,cost_price,sale_price,min_quantity,created_at')
-    .eq('business_id', currentBusiness.id)
-    .order('name');
+    const { data, error } = await db.from('products')
+      .select('id,name,quantity,cost_price,sale_price,min_quantity,created_at')
+      .eq('business_id', currentBusiness.id)
+      .order('name');
 
-  if (error) throw error;
+    if (error) throw error;
 
-  products = data || [];
+    products = data || [];
 
-  $('productCount').textContent = products.length;
+    $('productCount').textContent = products.length;
 
-  const stockValue = products.reduce((total, p) => {
-    return total + (Number(p.quantity) * Number(p.cost_price));
-  }, 0);
+    const stockValue = products.reduce((total, p) => {
+      return total + (Number(p.quantity) * Number(p.cost_price));
+    }, 0);
 
-  const lowStockCount = products.filter(p => {
-    return Number(p.quantity) <= Number(p.min_quantity);
-  }).length;
+    const lowStockCount = products.filter(p => {
+      return Number(p.quantity) <= Number(p.min_quantity);
+    }).length;
 
-  $('stockValue').textContent = money(stockValue) + ' Kz';
-  $('lowStockCount').textContent = lowStockCount;
+    $('stockValue').textContent = money(stockValue) + ' Kz';
+    $('lowStockCount').textContent = lowStockCount;
 
-  if (!products.length) {
-    $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>';
-    return;
-  }
-
-  $('productsBody').innerHTML = products.map(p => {
-    const canDelete = currentRole === 'owner';
-    const qtyStyle = Number(p.quantity) <= Number(p.min_quantity)
-      ? ' style="color:#b42318;font-weight:700"'
-      : '';
-
-    return `<tr>
-      <td>${safeText(p.name)}</td>
-      <td${qtyStyle}>${money(p.quantity)}</td>
-      <td>${money(p.cost_price)} Kz</td>
-      <td>${money(p.sale_price)} Kz</td>
-      <td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td>
-    </tr>`;
-  }).join('');
-}
-
-async function saveMovement(event) {
-  event.preventDefault();
-
-  const btn = $('saveMovementBtn');
-  setBusy(btn, true, 'A registar...');
-  hideMessage('movementMessage');
-
-  try {
-    const productId = $('movementProduct').value;
-    const movementType = $('movementType').value;
-    const quantity = Number($('movementQty').value);
-    const note = $('movementNote').value.trim();
-
-    if (!productId) throw new Error('Selecciona um produto.');
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      throw new Error('Indica uma quantidade válida.');
+    if (!products.length) {
+      $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>';
+      return;
     }
 
-    const { error } = await db.rpc('register_stock_movement', {
-      p_business_id: currentBusiness.id,
-      p_product_id: productId,
-      p_movement_type: movementType,
-      p_quantity: quantity,
-      p_note: note || null
-    });
+    $('productsBody').innerHTML = products.map(p => {
+      const canDelete = currentRole === 'owner';
+      const qtyStyle = Number(p.quantity) <= Number(p.min_quantity)
+        ? ' style="color:#b42318;font-weight:700"'
+        : '';
 
-    if (error) throw error;
-
-    $('movementForm').reset();
-
-    await loadProducts();
-    await loadMovements();
-
-    message('movementMessage', 'Movimento registado com sucesso.', 'success');
-
-  } catch (e) {
-    message('movementMessage', e.message || 'Não foi possível registar o movimento.', 'error');
-  } finally {
-    setBusy(btn, false);
-  }
- 
-async function deleteProduct(id) {
-  if (currentRole !== 'owner') {
-    message('productMessage', 'Sem permissão para eliminar produtos.', 'error');
-    return;
+      return `<tr>
+        <td>${safeText(p.name)}</td>
+        <td${qtyStyle}>${money(p.quantity)}</td>
+        <td>${money(p.cost_price)} Kz</td>
+        <td>${money(p.sale_price)} Kz</td>
+        <td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td>
+      </tr>`;
+    }).join('');
   }
 
-  const product = products.find(p => p.id === id);
-
-  if (!product) {
-    message('productMessage', 'Produto não encontrado.', 'error');
-    return;
-  }
-
-  if (!confirm(`Tens a certeza de que queres eliminar o produto "${product.name}"?`)) {
-    return;
-  }
-
-  try {
-    const { error } = await db
-      .from('products')
-      .delete()
-      .eq('id', id)
-      .eq('business_id', currentBusiness.id);
-
-    if (error) throw error;
-
-    await loadProducts();
-    loadMovementProducts();
-    await loadMovements();
-
-    message('productMessage', 'Produto eliminado.', 'success');
-  } catch (e) {
-    message('productMessage', e.message || 'Não foi possível eliminar o produto.', 'error');
-  }
-  }
-  async function authSubmit(event) {
-    event.preventDefault(); const btn = $('authSubmit'); setBusy(btn,true,signupMode?'A criar conta...':'A entrar...'); hideMessage('authMessage');
+  async function createBusiness(event) {
+    event.preventDefault(); const btn = event.submitter || $('businessForm').querySelector('button'); setBusy(btn,true,'A criar...'); hideMessage('setupMessage');
     try {
-      const email = $('email').value.trim(); const password = $('password').value;
-      if (signupMode) {
-        const fullName = $('fullName').value.trim();
-        const { data, error } = await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});
-        if (error) throw error;
-        if (data.session) { currentUser=data.user; await loadBusiness(); }
-        else message('authMessage','Conta criada. Verifica o teu e-mail e confirma o endereço antes de iniciares sessão.','success');
-      } else {
-        const { error } = await db.auth.signInWithPassword({email,password});
-        if (error) throw error;
-        await loadSession();
-      }
-    } catch (e) { message('authMessage',e.message || 'Não foi possível concluir a operação.','error'); }
+      const name = $('businessName').value.trim();
+      if (!name) throw new Error('Escreve o nome do negócio.');
+      const { data: business, error: businessError } = await db.from('businesses').insert({name, created_by:currentUser.id}).select('id,name').single();
+      if (businessError) throw businessError;
+      const { error: memberError } = await db.from('business_members').insert({business_id:business.id,user_id:currentUser.id,role:'owner'});
+      if (memberError) throw new Error('O negócio foi criado, mas não foi possível concluir a associação do proprietário. Contacta o suporte antes de tentares criar outro negócio. Detalhe: ' + memberError.message);
+      currentBusiness = business; currentRole = 'owner'; await showApp();
+    } catch (e) { message('setupMessage', e.message || 'Não foi possível criar o negócio.', 'error'); }
     finally { setBusy(btn,false); }
   }
 
-  function setAuthMode(signup) {
-    signupMode = signup; $('nameField').classList.toggle('hidden',!signup);
-    $('showLogin').classList.toggle('active',!signup); $('showSignup').classList.toggle('active',signup);
-    $('authSubmit').textContent = signup ? 'Criar conta' : 'Entrar'; $('password').autocomplete = signup ? 'new-password' : 'current-password'; hideMessage('authMessage');
+  async function saveProduct(event) {
+    event.preventDefault(); const btn = $('saveProductBtn'); setBusy(btn,true,'A guardar...'); hideMessage('productMessage');
+    try {
+      if (!['owner','manager'].includes(currentRole)) throw new Error('A tua conta não tem permissão para registar produtos.');
+      const name = $('productName').value.trim();
+      const quantity = Number($('productQty').value); const cost = Number($('costPrice').value); const sale = Number($('salePrice').value); const min = Number($('minQuantity').value);
+      if (!name || [quantity,cost,sale,min].some(n => !Number.isFinite(n) || n < 0)) throw new Error('Verifica os dados. Os valores não podem ser negativos.');
+      const { error } = await db.from('products').insert({business_id:currentBusiness.id,name,quantity,cost_price:cost,sale_price:sale,min_quantity:min,created_by:currentUser.id});
+      if (error) throw error;
+      $('productForm').reset(); $('productQty').value='0'; $('costPrice').value='0'; $('salePrice').value='0'; $('minQuantity').value='0';
+      message('productMessage','Produto registado com sucesso.','success'); await loadProducts();
+    } catch (e) { message('productMessage',e.message || 'Não foi possível guardar o produto.','error'); }
+    finally { setBusy(btn,false); }
   }
 
-  function initTabs() {
-    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active',b===btn));
-      $('productsTab').classList.toggle('hidden',btn.dataset.tab!=='products');
-      $('movementsTab').classList.toggle('hidden',btn.dataset.tab!=='movements');
-    }));
-  }
-
-  async function start() {
-    if (!supabaseLib || !supabaseLib.createClient) { message('globalMessage','Não foi possível carregar o serviço de autenticação. Verifica a ligação à internet e actualiza a página.','error'); return; }
-    db = supabaseLib.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-    $('authForm').addEventListener('submit',authSubmit);
-    $('showLogin').addEventListener('click',()=>setAuthMode(false));
-    $('showSignup').addEventListener('click',()=>setAuthMode(true));
-    $('businessForm').addEventListener('submit',createBusiness);
-    $('productForm').addEventListener('submit',saveProduct);
-    $('movementForm').addEventListener('submit',saveMovement);
-    $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-delete]');if(btn)deleteProduct(btn.dataset.delete);});
-    $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)message('globalMessage',error.message,'error');else{currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
-    initTabs();
-    try { await loadSession(); } catch(e) { showView('authView'); message('authMessage',e.message || 'Não foi possível carregar a tua conta.','error'); }
-    db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
-  }
-  document.addEventListener('DOMContentLoaded',start);
-})();
-</script>
-</body>
-  </html>
   
+function loadMovementProducts() {
+  const select = $('movementProduct');
+  const selected = select.value;
+
+  select.innerHTML = '<option value="">Selecciona um produto</option>';
+
+  products.forEach(p => {
+    const option = document.createElement('option');
+    option.value = p.id;
+    option.textContent = p.name;
+    select.appendChild(option);
+  });
+
+  if (products.some(p => p.id === selected)) {
+    select.value = selected;
+  }
+}
+
+
+async function loadMovements() {
+  const body = $('movementsBody');
+
+  const { data, error } = await db
+    .from('stock_movements')
+    .select('created_at, product_id, movement_type, quantity, note')
+    .eq('business_id', currentBusiness.id)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  const movements = data || [];
+
+  function renderMovements() {
+    const search = $('movementSearch').value.trim().toLowerCase();
+    const filter = $('movementFilter').value;
+
+    const filtered = movements.filter(m => {
+      const product = products.find(p => p.id === m.product_id);
+      const name = product ? product.name.toLowerCase() : 'produto indisponível';
+
+      const matchesSearch = name.includes(search);
+      const matchesType = filter === 'all' || m.movement_type === filter;
+
+      return matchesSearch && matchesType;
+    });
+
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="5">Nenhum movimento encontrado.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = filtered.map(m => {
+      const product = products.find(p => p.id === m.product_id);
+      const date = new Date(m.created_at).toLocaleString('pt-PT');
+      const type = m.movement_type === 'entry' ? 'Entrada' : 'Saída';
+
+      return `<tr>
+        <td>${date}</td>
+        <td>${safeText(product ? product.name : 'Produto
