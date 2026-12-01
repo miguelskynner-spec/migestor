@@ -406,22 +406,6 @@ async function loadMovements() {
       body.innerHTML = '<tr><td colspan="5">Nenhum movimento encontrado.</td></tr>';
       return;
     }
-
-    body.innerHTML = filtered.map(m => {
-      const product = products.find(p => p.id === m.product_id);
-      const date = new Date(m.created_at).toLocaleString('pt-PT');
-      const type = m.movement_type === 'entry' ? 'Entrada' : 'Saída';
-
-      return `<tr>
-        <td>${date}</td>
-        <td>${safeText(product ? product.name : 'Produto indisponível')}</td>
-        <td>${type}</td>
-        <td>${money(m.quantity)}</td>
-        <td>${safeText(m.note || '—')}</td>
-      </tr>`;
-    }).join('');
-  }
-
   $('movementSearch').oninput = renderMovements;
   $('movementFilter').onchange = renderMovements;
 
