@@ -60,8 +60,63 @@
         <div id="productMessage" class="notice hidden" role="status"></div>
         <div style="margin-top:22px"><h2>Lista de produtos</h2><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Compra</th><th>Venda</th><th>Acção</th></tr></thead><tbody id="productsBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div></div>
       </div>
-      <div id="movementsTab" class="hidden"><h2>Movimentos de stock</h2><div class="notice">O registo de entradas e saídas está temporariamente indisponível enquanto concluímos a protecção de segurança desta função. Não alteres manualmente as quantidades por esta área.</div><p class="muted">Os produtos e as quantidades iniciais ficam guardados no teu negócio. O histórico de entradas e saídas será activado numa próxima actualização.</p></div>
+    
+<div id="movementsTab" class="hidden">
+  <h2>Movimentos de stock</h2>
+  <p class="muted">Regista entradas e saídas. Cada movimento actualiza o stock e fica guardado no histórico.</p>
+
+  <form id="movementForm">
+    <div class="grid">
+      <div>
+        <label for="movementProduct">Produto</label>
+        <select id="movementProduct" required>
+          <option value="">Selecciona um produto</option>
+        </select>
+      </div>
+      <div>
+        <label for="movementType">Tipo de movimento</label>
+        <select id="movementType" required>
+          <option value="entry">Entrada</option>
+          <option value="exit">Saída</option>
+        </select>
+      </div>
+      <div>
+        <label for="movementQty">Quantidade</label>
+        <input id="movementQty" type="number" min="0.01" step="0.01" required>
+      </div>
+      <div>
+        <label for="movementNote">Observação (opcional)</label>
+        <input id="movementNote" type="text" maxlength="250">
+      </div>
     </div>
+    <div class="actions">
+      <button id="saveMovementBtn" type="submit">Registar movimento</button>
+    </div>
+  </form>
+
+  <div id="movementMessage" class="notice hidden" role="status"></div>
+
+  <div style="margin-top:22px">
+    <h2>Histórico de movimentos</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data e hora</th>
+            <th>Produto</th>
+            <th>Tipo</th>
+            <th>Quantidade</th>
+            <th>Observação</th>
+          </tr>
+        </thead>
+        <tbody id="movementsBody">
+          <tr><td colspan="5">Ainda não existem movimentos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+      
   </section>
   <div id="globalMessage" class="notice hidden" role="status"></div>
 </main>
