@@ -308,6 +308,7 @@ async function loadProducts() {
         <td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td>
       </tr>`;
     }).join('');
+  }
 
   async function createBusiness(event) {
     event.preventDefault(); const btn = event.submitter || $('businessForm').querySelector('button'); setBusy(btn,true,'A criar...'); hideMessage('setupMessage');
