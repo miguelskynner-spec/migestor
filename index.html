@@ -134,6 +134,21 @@
   <div style="margin-top:22px">
     <h2>Histórico de movimentos</h2>
     <div class="table-wrap">
+      
+<div class="grid" style="margin-bottom:15px">
+  <div>
+    <label for="movementSearch">Pesquisar produto</label>
+    <input id="movementSearch" type="text" placeholder="Nome do produto...">
+  </div>
+  <div>
+    <label for="movementFilter">Tipo de movimento</label>
+    <select id="movementFilter">
+      <option value="all">Todos os movimentos</option>
+      <option value="entry">Entradas</option>
+      <option value="exit">Saídas</option>
+    </select>
+  </div>
+</div>
       <table>
         <thead>
           <tr>
@@ -358,6 +373,7 @@ function loadMovementProducts() {
   }
 }
 
+
 async function loadMovements() {
   const body = $('movementsBody');
 
@@ -369,10 +385,47 @@ async function loadMovements() {
 
   if (error) throw error;
 
-  if (!data || !data.length) {
-    body.innerHTML = '<tr><td colspan="5">Ainda não existem movimentos.</td></tr>';
-    return;
+  const movements = data || [];
+
+  function renderMovements() {
+    const search = $('movementSearch').value.trim().toLowerCase();
+    const filter = $('movementFilter').value;
+
+    const filtered = movements.filter(m => {
+      const product = products.find(p => p.id === m.product_id);
+      const name = product ? product.name.toLowerCase() : 'produto indisponível';
+
+      const matchesSearch = name.includes(search);
+      const matchesType = filter === 'all' || m.movement_type === filter;
+
+      return matchesSearch && matchesType;
+    });
+
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="5">Nenhum movimento encontrado.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = filtered.map(m => {
+      const product = products.find(p => p.id === m.product_id);
+      const date = new Date(m.created_at).toLocaleString('pt-PT');
+      const type = m.movement_type === 'entry' ? 'Entrada' : 'Saída';
+
+      return `<tr>
+        <td>${date}</td>
+        <td>${safeText(product ? product.name : 'Produto indisponível')}</td>
+        <td>${type}</td>
+        <td>${money(m.quantity)}</td>
+        <td>${safeText(m.note || '—')}</td>
+      </tr>`;
+    }).join('');
   }
+
+  $('movementSearch').oninput = renderMovements;
+  $('movementFilter').onchange = renderMovements;
+
+  renderMovements();
+    }
 
   body.innerHTML = data.map(m => {
     const product = products.find(p => p.id === m.product_id);
