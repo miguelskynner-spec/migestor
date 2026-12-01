@@ -188,6 +188,8 @@
     $('productForm').classList.toggle('hidden', !['owner','manager'].includes(currentRole));
     showView('appView');
     await loadProducts();
+    loadMovementProducts();
+await loadMovements();
   }
 
   async function loadProducts() {
