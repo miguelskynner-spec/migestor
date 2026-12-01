@@ -10,7 +10,9 @@
     :root{--blue:#12345a;--blue2:#1d568c;--bg:#f3f6fa;--text:#17283d;--muted:#64748b;--line:#dce4ee;--white:#fff;--green:#137547;--red:#b42318}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
     header{background:var(--blue);color:#fff;padding:18px 16px}header .wrap{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .brand{font-size:23px;font-weight:800;letter-spacing:1px}.slogan{font-size:12px;color:#d7e5f5;margin-top:4px}
+    .brand{display:flex;align-items:center;gap:12px}
+.brand img{width:180px;max-width:100%;height:auto;object-fit:contain}
+.slogan{font-size:12px;color:#d7e5f5;margin-top:4px}
     main{max-width:1050px;margin:24px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px #18395b0a}
     h1,h2,h3{margin:0 0 14px}h1{font-size:22px}h2{font-size:18px}p{line-height:1.5}.muted{color:var(--muted);font-size:13px}
     label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:#fff;color:var(--text)}
@@ -25,7 +27,17 @@
   </style>
 </head>
 <body>
-<header><div class="wrap"><div><div class="brand">MIGESTOR</div><div class="slogan">O controlo do teu negócio começa aqui.</div></div><button id="logoutBtn" class="secondary hidden" type="button">Terminar sessão</button></div></header>
+<header>
+  <div class="wrap">
+    <div>
+      <div class="brand">
+        <img src="migestor_logotipo.png" alt="MIGESTOR">
+      </div>
+      <div class="slogan">O controlo do teu negócio começa aqui.</div>
+    </div>
+    <button id="logoutBtn" class="secondary hidden" type="button">Terminar sessão</button>
+  </div>
+</header>
 <main>
   <section id="authView" class="panel">
     <h1>Bem-vindo ao MIGESTOR</h1>
@@ -118,6 +130,43 @@
 </div>
       
   </section>
+      
+<section id="founderView" class="panel">
+  <h2>Sobre o Fundador</h2>
+
+  <div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-top:18px">
+    <img
+      src="migestor_fundador.png"
+      alt="Miguel Tinino António Vasidi"
+      style="width:170px;max-width:100%;height:210px;object-fit:cover;border-radius:12px"
+    >
+
+    <div style="flex:1;min-width:220px">
+      <h2 style="margin-bottom:5px">Miguel Tinino António Vasidi</h2>
+      <p class="muted"><strong>Fundador da MIGESTOR | Empreendedor e Idealizador</strong></p>
+
+      <p>Sou empreendedor e idealizador da MIGESTOR, uma plataforma criada com a visão de tornar a gestão comercial mais simples, organizada e acessível aos pequenos negócios.</p>
+
+      <p><em>“Acredito que a gestão organizada não deve ser um privilégio das grandes empresas. Os pequenos negócios também merecem ferramentas simples, modernas e acessíveis para crescer.”</em></p>
+
+      <h3>Formação académica</h3>
+      <ul>
+        <li>Ensino Médio concluído em Topografia — Instituto Politécnico de Ciências Geográficas (IPCG).</li>
+        <li>Curso de Atendimento ao Público.</li>
+      </ul>
+
+      <h3>Experiência profissional</h3>
+      <ul>
+        <li>Gerente de loja.</li>
+        <li>Experiência em gestão operacional, atendimento ao cliente e organização comercial.</li>
+      </ul>
+
+      <h3>Visão</h3>
+      <p>Contribuir para a modernização dos pequenos negócios em Angola, através de soluções tecnológicas que facilitem o controlo, a organização e o crescimento das empresas.</p>
+    </div>
+  </div>
+</section>
+  
   <div id="globalMessage" class="notice hidden" role="status"></div>
 </main>
 <footer>MIGESTOR · Gestão simples para o teu negócio</footer>
