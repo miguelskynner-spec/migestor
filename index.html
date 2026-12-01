@@ -233,7 +233,98 @@
     finally { setBusy(btn,false); }
   }
 
-  async function deleteProduct(id) {
+  
+function loadMovementProducts() {
+  const select = $('movementProduct');
+  const selected = select.value;
+
+  select.innerHTML = '<option value="">Selecciona um produto</option>';
+
+  products.forEach(p => {
+    const option = document.createElement('option');
+    option.value = p.id;
+    option.textContent = p.name;
+    select.appendChild(option);
+  });
+
+  if (products.some(p => p.id === selected)) {
+    select.value = selected;
+  }
+}
+
+async function loadMovements() {
+  const body = $('movementsBody');
+
+  const { data, error } = await db
+    .from('stock_movements')
+    .select('created_at, product_id, movement_type, quantity, note')
+    .eq('business_id', currentBusiness.id)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  if (!data || !data.length) {
+    body.innerHTML = '<tr><td colspan="5">Ainda não existem movimentos.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = data.map(m => {
+    const product = products.find(p => p.id === m.product_id);
+    const date = new Date(m.created_at).toLocaleString('pt-PT');
+    const type = m.movement_type === 'entry' ? 'Entrada' : 'Saída';
+
+    return `<tr>
+      <td>${date}</td>
+      <td>${safeText(product ? product.name : 'Produto indisponível')}</td>
+      <td>${type}</td>
+      <td>${money(m.quantity)}</td>
+      <td>${safeText(m.note || '—')}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveMovement(event) {
+  event.preventDefault();
+
+  const btn = $('saveMovementBtn');
+  setBusy(btn, true, 'A registar...');
+  hideMessage('movementMessage');
+
+  try {
+    const productId = $('movementProduct').value;
+    const movementType = $('movementType').value;
+    const quantity = Number($('movementQty').value);
+    const note = $('movementNote').value.trim();
+
+    if (!productId) throw new Error('Selecciona um produto.');
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error('Indica uma quantidade válida.');
+    }
+
+    const { error } = await db.rpc('register_stock_movement', {
+      p_business_id: currentBusiness.id,
+      p_product_id: productId,
+      p_movement_type: movementType,
+      p_quantity: quantity,
+      p_note: note || null
+    });
+
+    if (error) throw error;
+
+    $('movementForm').reset();
+
+    await loadProducts();
+    await loadMovements();
+
+    message('movementMessage', 'Movimento registado com sucesso.', 'success');
+
+  } catch (e) {
+    message('movementMessage', e.message || 'Não foi possível registar o movimento.', 'error');
+  } finally {
+    setBusy(btn, false);
+  }
+  }
+        async function deleteProduct(id) {
     if (currentRole !== 'owner') return;
     const product = products.find(p => p.id === id); if (!product) return;
     if (!confirm(`Tens a certeza de que queres eliminar o produto "${product.name}"?`)) return;
@@ -241,6 +332,8 @@
       const { error } = await db.from('products').delete().eq('id',id).eq('business_id',currentBusiness.id);
       if (error) throw error;
       await loadProducts();
+      loadMovementProducts();
+await loadMovements();
       message('productMessage','Produto eliminado.','success');
     } catch (e) { message('productMessage',e.message || 'Não foi possível eliminar o produto.','error'); }
   }
@@ -286,6 +379,8 @@
     $('showSignup').addEventListener('click',()=>setAuthMode(true));
     $('businessForm').addEventListener('submit',createBusiness);
     $('productForm').addEventListener('submit',saveProduct);
+    $('movementForm').addEventListener('submit',saveMovement);
+    $('movementForm').addEventListener('submit',saveMovement);
     $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-delete]');if(btn)deleteProduct(btn.dataset.delete);});
     $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)message('globalMessage',error.message,'error');else{currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
     initTabs();
