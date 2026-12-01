@@ -187,11 +187,10 @@
     $('businessTitle').textContent = currentBusiness.name;
     $('productForm').classList.toggle('hidden', !['owner','manager'].includes(currentRole));
     showView('appView');
-    await loadProducts();
-    loadMovementProducts();
+await loadProducts();
+loadMovementProducts();
 await loadMovements();
   }
-
   async function loadProducts() {
     $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
     const { data, error } = await db.from('products').select('id,name,quantity,cost_price,sale_price,min_quantity,created_at').eq('business_id', currentBusiness.id).order('name');
@@ -381,7 +380,6 @@ await loadMovements();
     $('showSignup').addEventListener('click',()=>setAuthMode(true));
     $('businessForm').addEventListener('submit',createBusiness);
     $('productForm').addEventListener('submit',saveProduct);
-    $('movementForm').addEventListener('submit',saveMovement);
     $('movementForm').addEventListener('submit',saveMovement);
     $('productsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-delete]');if(btn)deleteProduct(btn.dataset.delete);});
     $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error)message('globalMessage',error.message,'error');else{currentUser=null;currentBusiness=null;currentRole=null;showView('authView');$('logoutBtn').classList.add('hidden');}});
