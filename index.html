@@ -373,7 +373,6 @@ function loadMovementProducts() {
   }
 }
 
-
 async function loadMovements() {
   const body = $('movementsBody');
 
@@ -420,12 +419,11 @@ async function loadMovements() {
       </tr>`;
     }).join('');
   }
-
-  $('movementSearch').oninput = renderMovements;
-  $('movementFilter').onchange = renderMovements;
+  $('movementSearch').addEventListener('input', renderMovements);
+  $('movementFilter').addEventListener('change', renderMovements);
 
   renderMovements();
-    }
+        }
 
   body.innerHTML = data.map(m => {
     const product = products.find(p => p.id === m.product_id);
