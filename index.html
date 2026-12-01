@@ -71,25 +71,29 @@
     <div class="stat">
       <span class="muted">Produtos registados</span>
       <strong id="productCount">0</strong>
-    </div>
-
-    <div class="stat">
-      <span class="muted">Valor do stock</span>
-      <strong id="stockValue">0 Kz</strong>
-    </div>
-
-    <div class="stat">
-      <span class="muted">Produtos com stock baixo</span>
-      <strong id="lowStockCount">0</strong>
-    </div>
+    
+<div class="grid">
+  <div>
+    <label for="productName">Nome do produto</label>
+    <input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg">
+  </div>
+  <div>
+    <label for="productQty">Quantidade inicial</label>
+    <input id="productQty" type="number" min="0" step="0.01" value="0" required>
+  </div>
+  <div>
+    <label for="costPrice">Preço de compra (Kz)</label>
+    <input id="costPrice" type="number" min="0" step="0.01" value="0" required>
+  </div>
+  <div>
+    <label for="salePrice">Preço de venda (Kz)</label>
+    <input id="salePrice" type="number" min="0" step="0.01" value="0" required>
+  </div>
+  <div>
+    <label for="minQuantity">Stock mínimo</label>
+    <input id="minQuantity" type="number" min="0" step="0.01" value="0" required>
   </div>
 </div>
-    <div class="panel">
-      <div class="tabs"><button class="tab active" data-tab="products" type="button">Produtos e stock</button><button class="tab" data-tab="movements" type="button">Movimentos</button></div>
-      <div id="productsTab">
-        <h2>Registar produto</h2>
-        <form id="productForm">
-          <div class="grid"><div><label for="productName">Nome do produto</label><input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg"></div><div><label for="productQty">Quantidade inicial</label><input id="productQty" type="number" min="0" step="0.01" value="0" required></div><div><label for="costPrice">Preço de compra (Kz)</label><input id="costPrice" type="nuice">Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="minQuantity">Stock mínimo<" min="0" step="0.01" value="0" required></div></div>
           <div class="actions"><button id="saveProductBtn" type="submit">Guardar produto</button></div>
         </form>
         <div id="productMessage" class="notice hidden" role="status"></div>
@@ -365,21 +369,42 @@ async function saveMovement(event) {
   } finally {
     setBusy(btn, false);
   }
-  }
-        async function deleteProduct(id) {
-    if (currentRole !== 'owner') return;
-    const product = products.find(p => p.id === id); if (!product) return;
-    if (!confirm(`Tens a certeza de que queres eliminar o produto "${product.name}"?`)) return;
-    try {
-      const { error } = await db.from('products').delete().eq('id',id).eq('business_id',currentBusiness.id);
-      if (error) throw error;
-      await loadProducts();
-      loadMovementProducts();
-await loadMovements();
-      message('productMessage','Produto eliminado.','success');
-    } catch (e) { message('productMessage',e.message || 'Não foi possível eliminar o produto.','error'); }
+ 
+async function deleteProduct(id) {
+  if (currentRole !== 'owner') {
+    message('productMessage', 'Sem permissão para eliminar produtos.', 'error');
+    return;
   }
 
+  const product = products.find(p => p.id === id);
+
+  if (!product) {
+    message('productMessage', 'Produto não encontrado.', 'error');
+    return;
+  }
+
+  if (!confirm(`Tens a certeza de que queres eliminar o produto "${product.name}"?`)) {
+    return;
+  }
+
+  try {
+    const { error } = await db
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .eq('business_id', currentBusiness.id);
+
+    if (error) throw error;
+
+    await loadProducts();
+    loadMovementProducts();
+    await loadMovements();
+
+    message('productMessage', 'Produto eliminado.', 'success');
+  } catch (e) {
+    message('productMessage', e.message || 'Não foi possível eliminar o produto.', 'error');
+  }
+  }
   async function authSubmit(event) {
     event.preventDefault(); const btn = $('authSubmit'); setBusy(btn,true,signupMode?'A criar conta...':'A entrar...'); hideMessage('authMessage');
     try {
