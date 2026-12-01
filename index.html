@@ -374,6 +374,8 @@ function loadMovementProducts() {
 }
 
 async function loadMovements() {
+
+async function loadMovements() {
   const body = $('movementsBody');
 
   const { data, error } = await db
@@ -392,12 +394,12 @@ async function loadMovements() {
 
     const filtered = movements.filter(m => {
       const product = products.find(p => p.id === m.product_id);
-      const name = product ? product.name.toLowerCase() : 'produto indisponível';
+      const name = product
+        ? product.name.toLowerCase()
+        : 'produto indisponível';
 
-      const matchesSearch = name.includes(search);
-      const matchesType = filter === 'all' || m.movement_type === filter;
-
-      return matchesSearch && matchesType;
+      return name.includes(search) &&
+        (filter === 'all' || m.movement_type === filter);
     });
 
     if (!filtered.length) {
@@ -419,25 +421,11 @@ async function loadMovements() {
       </tr>`;
     }).join('');
   }
-  $('movementSearch').addEventListener('input', renderMovements);
-  $('movementFilter').addEventListener('change', renderMovements);
+
+  $('movementSearch').oninput = renderMovements;
+  $('movementFilter').onchange = renderMovements;
 
   renderMovements();
-        }
-
-  body.innerHTML = data.map(m => {
-    const product = products.find(p => p.id === m.product_id);
-    const date = new Date(m.created_at).toLocaleString('pt-PT');
-    const type = m.movement_type === 'entry' ? 'Entrada' : 'Saída';
-
-    return `<tr>
-      <td>${date}</td>
-      <td>${safeText(product ? product.name : 'Produto indisponível')}</td>
-      <td>${type}</td>
-      <td>${money(m.quantity)}</td>
-      <td>${safeText(m.note || '—')}</td>
-    </tr>`;
-  }).join('');
 }
 
 async function saveMovement(event) {
