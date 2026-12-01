@@ -60,13 +60,36 @@
   </section>
 
   <section id="appView" class="hidden">
-    <div class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1 id="businessTitle">O meu negócio</h1><div id="userLabel" class="muted"></div></div><div class="stat"><span class="muted">Produtos registados</span><strong id="productCount">0</strong></div></div></div>
+
+<div class="panel">
+  <div style="margin-bottom:18px">
+    <h1 id="businessTitle">O meu negócio</h1>
+    <div id="userLabel" class="muted"></div>
+  </div>
+
+  <div class="grid">
+    <div class="stat">
+      <span class="muted">Produtos registados</span>
+      <strong id="productCount">0</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Valor do stock</span>
+      <strong id="stockValue">0 Kz</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Produtos com stock baixo</span>
+      <strong id="lowStockCount">0</strong>
+    </div>
+  </div>
+</div>
     <div class="panel">
       <div class="tabs"><button class="tab active" data-tab="products" type="button">Produtos e stock</button><button class="tab" data-tab="movements" type="button">Movimentos</button></div>
       <div id="productsTab">
         <h2>Registar produto</h2>
         <form id="productForm">
-          <div class="grid"><div><label for="productName">Nome do produto</label><input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg"></div><div><label for="productQty">Quantidade inicial</label><input id="productQty" type="number" min="0" step="0.01" value="0" required></div><div><label for="costPrice">Preço de compra (Kz)</label><input id="costPrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="salePrice">Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="minQuantity">Stock mínimo</label><input id="minQuantity" type="number" min="0" step="0.01" value="0" required></div></div>
+          <div class="grid"><div><label for="productName">Nome do produto</label><input id="productName" required maxlength="120" placeholder="Ex.: Arroz 1 kg"></div><div><label for="productQty">Quantidade inicial</label><input id="productQty" type="number" min="0" step="0.01" value="0" required></div><div><label for="costPrice">Preço de compra (Kz)</label><input id="costPrice" type="nuice">Preço de venda (Kz)</label><input id="salePrice" type="number" min="0" step="0.01" value="0" required></div><div><label for="minQuantity">Stock mínimo<" min="0" step="0.01" value="0" required></div></div>
           <div class="actions"><button id="saveProductBtn" type="submit">Guardar produto</button></div>
         </form>
         <div id="productMessage" class="notice hidden" role="status"></div>
@@ -240,19 +263,51 @@ await loadProducts();
 loadMovementProducts();
 await loadMovements();
   }
-  async function loadProducts() {
+  
+async function loadProducts() {
     $('productsBody').innerHTML = '<tr><td colspan="5">A carregar...</td></tr>';
-    const { data, error } = await db.from('products').select('id,name,quantity,cost_price,sale_price,min_quantity,created_at').eq('business_id', currentBusiness.id).order('name');
+
+    const { data, error } = await db.from('products')
+      .select('id,name,quantity,cost_price,sale_price,min_quantity,created_at')
+      .eq('business_id', currentBusiness.id)
+      .order('name');
+
     if (error) throw error;
+
     products = data || [];
+
     $('productCount').textContent = products.length;
-    if (!products.length) { $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>'; return; }
+
+    const stockValue = products.reduce((total, p) => {
+      return total + (Number(p.quantity) * Number(p.cost_price));
+    }, 0);
+
+    const lowStockCount = products.filter(p => {
+      return Number(p.quantity) <= Number(p.min_quantity);
+    }).length;
+
+    $('stockValue').textContent = money(stockValue) + ' Kz';
+    $('lowStockCount').textContent = lowStockCount;
+
+    if (!products.length) {
+      $('productsBody').innerHTML = '<tr><td colspan="5">Ainda não existem produtos registados.</td></tr>';
+      return;
+    }
+
     $('productsBody').innerHTML = products.map(p => {
       const canDelete = currentRole === 'owner';
-      const qtyStyle = Number(p.quantity) <= Number(p.min_quantity) ? ' style="color:#b42318;font-weight:700"' : '';
-      return `<tr><td>${safeText(p.name)}</td><td${qtyStyle}>${money(p.quantity)}</td><td>${money(p.cost_price)} Kz</td><td>${money(p.sale_price)} Kz</td><td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td></tr>`;
+      const qtyStyle = Number(p.quantity) <= Number(p.min_quantity)
+        ? ' style="color:#b42318;font-weight:700"'
+        : '';
+
+      return `<tr>
+        <td>${safeText(p.name)}</td>
+        <td${qtyStyle}>${money(p.quantity)}</td>
+        <td>${money(p.cost_price)} Kz</td>
+        <td>${money(p.sale_price)} Kz</td>
+        <td>${canDelete ? `<button class="danger small" data-delete="${safeText(p.id)}" type="button">Eliminar</button>` : '<span class="muted">—</span>'}</td>
+      </tr>`;
     }).join('');
-  }
 
   async function createBusiness(event) {
     event.preventDefault(); const btn = event.submitter || $('businessForm').querySelector('button'); setBusy(btn,true,'A criar...'); hideMessage('setupMessage');
